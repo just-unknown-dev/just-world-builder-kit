@@ -47,6 +47,8 @@ final class ScatterLayer {
     this.randomYaw = true,
     this.alignToNormal = false,
     this.maxDistance = 80,
+    this.lod = true,
+    this.impostorDistance = 0,
     this.collision = ScatterCollision.none,
     this.colliderRadius = 0.4,
     this.colliderHeight = 1.2,
@@ -74,8 +76,18 @@ final class ScatterLayer {
   bool alignToNormal;
 
   /// Beyond how many metres from the camera its pieces are not drawn; 0
-  /// for always.
+  /// for always. They fade out over the last tenth of it.
   double maxDistance;
+
+  /// Whether each piece is drawn at the level of detail of its [model]
+  /// that its size on screen picks (a model cooked with levels), cross-
+  /// fading between them; off: always its finest.
+  bool lod;
+
+  /// Beyond about how many metres a piece (at scale 1, seen through a 60°
+  /// lens) shows its [model]'s impostor — a card of pictures of it taken
+  /// from all round — instead of the model; 0 never.
+  double impostorDistance;
 
   ScatterCollision collision;
 
@@ -97,6 +109,8 @@ final class ScatterLayer {
     'randomYaw': randomYaw,
     'alignToNormal': alignToNormal,
     'maxDistance': maxDistance,
+    if (!lod) 'lod': false,
+    if (impostorDistance > 0) 'impostorDistance': impostorDistance,
     'collision': collision.name,
     'colliderRadius': colliderRadius,
     'colliderHeight': colliderHeight,
@@ -120,6 +134,8 @@ final class ScatterLayer {
       randomYaw: json['randomYaw'] as bool? ?? true,
       alignToNormal: json['alignToNormal'] as bool? ?? false,
       maxDistance: n(json['maxDistance'], 80),
+      lod: json['lod'] as bool? ?? true,
+      impostorDistance: n(json['impostorDistance'], 0),
       collision:
           ScatterCollision.values
               .where((c) => c.name == json['collision'])

@@ -62,6 +62,12 @@ abstract final class Terrain3DDefinitions {
           description: 'Cells a side of each piece it is drawn in.',
         ),
         'castShadows': FieldHint(label: 'Shadows'),
+        'lodError': FieldHint(
+          label: 'LOD error',
+          description:
+              'How far a far chunk\'s coarser ground may be off the real one, in pixels on a screen 1080 high: each chunk is drawn at the coarsest level within it. 0 draws every chunk whole.',
+          scrub: ScrubHint(step: 0.25, fractionDigits: 2, suffix: 'px'),
+        ),
       },
     ),
     fields: [
@@ -116,6 +122,15 @@ abstract final class Terrain3DDefinitions {
         kind: FieldTypes.boolean,
         read: (c) => (c as Terrain3DComponent).castShadows,
         write: (c, v) => (c as Terrain3DComponent).castShadows = v as bool,
+      ),
+      FieldDefinition(
+        name: 'lodError',
+        kind: FieldTypes.decimal,
+        read: (c) => (c as Terrain3DComponent).lodError,
+        write: (c, v) => (c as Terrain3DComponent).lodError = math.max(
+          0,
+          (v as num).toDouble(),
+        ),
       ),
     ],
   );

@@ -10,8 +10,8 @@ draws them, what makes them solid and the files they keep.
 | Blockout | the engine's 3-D shapes | as shapes | as shapes |
 | Splines | `Spline3DComponent`, `SplineSweep3DComponent`, `SplineInstances3DComponent`, `PathFollower3DComponent` | a swept mesh; copies in one batch | the swept mesh |
 | Grid tiles | `GridTiles3DComponent` + a mesh library (`.meshlib.json`) | batches per piece and block of cells | boxes merged along rows, or each piece's shape |
-| Terrain | `Terrain3DComponent` + a `.jterrain` file | in chunks, rebuilt only where it changed | a height field, holes and all |
-| Scatter | `Scatter3DComponent` | batches per layer and square, not drawn far off | opt-in boxes or capsules per layer |
+| Terrain | `Terrain3DComponent` + a `.jterrain` file | in chunks, rebuilt only where it changed, each at its own level of detail | a height field, holes and all |
+| Scatter | `Scatter3DComponent` | batches per layer and square, each piece at its own level of detail, impostors far off, fading out at the layer's reach | opt-in boxes or capsules per layer |
 
 What is solid is solid through a `Collider3DComponent` set to **Match shape** on a
 static body (a platform on a route: a kinematic one); the editor's tools add
@@ -44,10 +44,19 @@ heights are measured up, towards −Y.
 - **Terrain.** A `Terrain3DComponent` is ground shaped by hand: heights, four layers'
   weights and holes, kept in a `.jterrain` file beside the scene. It shows the
   four layers of a layered material file, or four colours. Its collision is
-  rebuilt when a stroke ends, not at every dab.
+  rebuilt when a stroke ends, not at every dab. Each chunk is drawn at the
+  coarsest level (every 2nd, 4th, ... sample) whose error stays under
+  **LOD error** pixels on a screen 1080 high (2 by default; 0 draws every
+  chunk whole), cross-fading as it changes; skirts under the edges chunks
+  share hide where neighbours at different levels part.
 - **Scatter.** A `Scatter3DComponent` holds layers — grass, rocks, trees, each a
   model or one of the engine's shapes in its colour — and the pieces
-  painted of each, kept a layer's spacing apart.
+  painted of each, kept a layer's spacing apart. A model layer draws each
+  piece at the level of detail its size picks (a model cooked with levels:
+  **Levels of detail**), and beyond **Impostor beyond** metres as its model's
+  impostor — a card of pictures of the model taken from all round on the
+  GPU when first needed, lit like the model. Every layer fades out over the
+  last tenth of its **Reach**.
 
 ## Use
 

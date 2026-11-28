@@ -128,6 +128,7 @@ List<ScatterLayer> starterScatterLayers() => [
     minScale: 2,
     maxScale: 3.5,
     maxDistance: 0,
+    impostorDistance: 120,
     collision: ScatterCollision.capsule,
     colliderRadius: 0.2,
     colliderHeight: 1.2,

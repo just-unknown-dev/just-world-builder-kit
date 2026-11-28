@@ -1,11 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:just_game_engine/just_game_engine_3d.dart';
 import 'package:just_game_engine/just_game_engine.dart';
 
 import 'scatter_components.dart';
 
 /// Draws a [Scatter3DComponent]: each layer's pieces in batches, one for each
-/// square of its cells, not drawn beyond the layer's reach. A layer with
+/// square of its cells, fading out before the layer's reach. A layer with
 /// no model shows its shape, in its colour.
+///
+/// Each piece is drawn at its own level of detail: its model's levels (a
+/// model cooked with them, [ScatterLayer.lod]) picked by the piece's size
+/// on screen, every part of it together, cross-fading as it changes; far
+/// enough, its model's impostor ([ScatterLayer.impostorDistance]), a card
+/// of pictures of it taken on the GPU the first time it is asked for.
 final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
   ScatterRenderProvider();
 
@@ -39,15 +47,77 @@ final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
     for (final MapEntry(key: layer, value: cells) in placements(c).entries) {
       final l = c.layers[layer];
       final parts = _partsOf(ctx, l);
+      if (parts.isEmpty) continue;
       final reach = l.maxDistance <= 0 ? double.infinity : l.maxDistance;
+      // The sphere a piece's parts share, in the piece's space: one level
+      // for all of them.
+      final box = Aabb3(), one = Aabb3();
+      for (final (primitive, _, local) in parts) {
+        primitive.bounds.transformInto(local ?? Matrix4.identity(), one);
+        box.addBox(one);
+      }
+      final centre = Vector3.zero();
+      box.centerInto(centre);
+      final radius = math.max(0.5 * (box.max - box.min).length, 1e-3);
+      final model = l.model.isEmpty ? null : ctx.models.get(l.model);
+      final info = l.lod ? model?.data.lods : null;
+      final impostorOf = ctx.impostorOf;
+      ImpostorSlot? impostor;
+      var impostorSize = 0.0;
+      if (model != null && l.impostorDistance > 0 && impostorOf != null) {
+        impostor = impostorOf(model, [
+          for (final (primitive, material, local) in parts)
+            (primitive, material, local ?? Matrix4.identity()),
+        ]);
+        // its size on screen that far off, through a 60° lens
+        impostorSize = radius * 1.7320508 / l.impostorDistance;
+      }
+      BatchLod levels(Matrix4? local, {bool cards = false}) {
+        // the sphere in a copy's space: the part's, for a part's batch
+        var at = centre, r = radius;
+        if (local != null && !cards) {
+          final m = (Matrix4.copy(local)..invert()).storage;
+          at = Vector3(
+            m[0] * centre.x + m[4] * centre.y + m[8] * centre.z + m[12],
+            m[1] * centre.x + m[5] * centre.y + m[9] * centre.z + m[13],
+            m[2] * centre.x + m[6] * centre.y + m[10] * centre.z + m[14],
+          );
+          r = radius / math.max(local.getMaxScaleOnAxis(), 1e-6);
+        }
+        return BatchLod(
+          centre: at,
+          radius: r,
+          screenSizes: info?.screenSizes ?? const [],
+          cullScreenSize: info?.cullScreenSize ?? 0,
+          impostor: impostor,
+          impostorScreenSize: impostorSize,
+          impostorBatch: cards,
+        );
+      }
+
+      final lods = [for (final (_, _, local) in parts) levels(local)];
+      final cards = impostor == null ? null : levels(null, cards: true);
       for (final matrices in cells.values) {
-        for (final (primitive, material, local) in parts) {
+        for (var k = 0; k < parts.length; k++) {
+          final (primitive, material, local) = parts[k];
           out.addBatch(
             primitive,
             material,
             [for (final m in matrices) local == null ? m : m.multiplied(local)],
             maxDistance: reach,
             castShadows: c.castShadows,
+            lod: lods[k],
+          );
+        }
+        if (cards != null) {
+          out.addBatch(
+            parts.first.$1,
+            parts.first.$2,
+            matrices,
+            maxDistance: reach,
+            castShadows: false,
+            lod: cards,
+            bounds: box,
           );
         }
       }

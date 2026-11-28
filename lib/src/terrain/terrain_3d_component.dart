@@ -23,6 +23,7 @@ class Terrain3DComponent extends Component implements SolidShapeSource {
     List<Color>? colors,
     this.chunkCells = 32,
     this.castShadows = true,
+    this.lodError = 2,
   }) : colors = colors ?? List.of(defaultColors);
 
   /// The layers' colours without a material: grass, earth, rock, sand.
@@ -54,6 +55,12 @@ class Terrain3DComponent extends Component implements SolidShapeSource {
 
   /// Whether it casts shadows on what is under and beside it.
   bool castShadows;
+
+  /// Levels of detail: how far a far chunk's coarser ground may be off the
+  /// real one, in pixels on a screen 1080 high — each chunk drawn at the
+  /// coarsest level within it (every 2nd, 4th, ... sample). 0 draws every
+  /// chunk whole.
+  double lodError;
 
   /// Runtime: its ground, once loaded, linked by whoever draws or collides
   /// it ([link]).

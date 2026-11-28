@@ -327,13 +327,43 @@ class _ScatterLayersEditorState extends State<_ScatterLayersEditor> {
                           ).clamp(0.0, 10000.0),
                           label: 'Reach',
                           description:
-                              'Not drawn beyond this far from the camera; 0 for always.',
+                              'Not drawn beyond this far from the camera (fading out over the last tenth); 0 for always.',
                           scrub: const ScrubHint(
                             step: 1,
                             fractionDigits: 0,
                             suffix: 'm',
                           ),
                         ),
+                        if (l.model.isNotEmpty) ...[
+                          _row(
+                            i,
+                            'lod',
+                            FieldTypes.boolean,
+                            l.lod,
+                            (x, v) => x.lod = v == true,
+                            label: 'Levels of detail',
+                            description:
+                                'Each piece at the level of its model its size on screen picks (a model cooked with levels), cross-fading; off: always its finest.',
+                          ),
+                          _row(
+                            i,
+                            'impostorDistance',
+                            FieldTypes.decimal,
+                            l.impostorDistance,
+                            (x, v) => x.impostorDistance = _num(
+                              v,
+                              x.impostorDistance,
+                            ).clamp(0.0, 10000.0),
+                            label: 'Impostor beyond',
+                            description:
+                                'Beyond about this far, a piece is a card of pictures of its model taken from all round, lit like it: far cheaper for trees and rocks. 0 never.',
+                            scrub: const ScrubHint(
+                              step: 1,
+                              fractionDigits: 0,
+                              suffix: 'm',
+                            ),
+                          ),
+                        ],
                         _row(
                           i,
                           'collision',
