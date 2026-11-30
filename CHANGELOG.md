@@ -1,18 +1,14 @@
 # Changelog
 
-## 0.2.2-beta.1
+## 0.3.0-beta.1
 
-Not yet published. Needs just_game_engine's render-provider levels of detail (`ProvidedLod`, `BatchLod`, `RenderProviderContext.impostorOf`), also not yet published: release the engine (and just_graphics_engine) first, then raise the floor here.
+Requires just_game_engine ^2.1.0, for its render-provider levels of detail (`ProvidedLod`, `BatchLod`, `RenderProviderContext.impostorOf`), and just_editor_core ^0.2.0; `just_store.json` asks for just_game_engine ^2.1.0 and just_game_engine_editor ^0.2.0, so it installs beside the editor 0.2.0.
 
 ### Added
 
 - Terrain levels of detail (`Terrain3DComponent.lodError`, 2 px by default; 0 off): each chunk keeps every 2nd, 4th, ... sample at coarser levels (index buffers over its vertices, lit by the fine normals), drawn at the coarsest whose error stays under that many pixels on a screen 1080 high, cross-fading as it changes; skirts under the edges chunks share hide where neighbours at different levels part, as deep as the most those edges' levels are off them (an edit rebuilds only the chunks it touches). A chunk with a hole keeps its own level. On rolling hills 512 m across: 7.5 times fewer triangles.
 - Terrain hides what is behind a hill, with occlusion culling on (just_occlusion): each chunk blocks with a coarse grid of the ground (about 8 × 8 quads) lowered by how far that grid is off it, so it never stands above the ground drawn. A chunk with a hole blocks nothing.
 - Scattered pieces at their own level of detail: each piece of a model layer at its model's level its size picks (`ScatterLayer.lod`, on), every part together, cross-fading; beyond `ScatterLayer.impostorDistance` (0 off; the starter trees 120 m) its model's impostor — pictures of it taken on the GPU when first asked for, lit like it. Every layer fades out over the last tenth of its reach instead of popping.
-
-## 0.2.1-beta.1
-
-Requires just_editor_core ^0.2.0 and, in `just_store.json`, just_game_engine_editor ^0.2.0, so it installs beside the editor 0.2.0. Nothing else changes.
 
 ## 0.2.0-beta.1
 
