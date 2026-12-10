@@ -52,12 +52,24 @@ final class ScatterLayer {
     this.collision = ScatterCollision.none,
     this.colliderRadius = 0.4,
     this.colliderHeight = 1.2,
-  });
+    Map<String, String>? materials,
+  }) : materials = materials ?? {};
 
   String name;
 
   /// The model (`.glb`, `.gltf`) each piece shows; empty for [shape].
   String model;
+
+  /// Material files (`*.material.json`) [model]'s pieces are drawn with
+  /// in place of its own materials, as `ModelComponent.materials` names
+  /// them: by the model's material name, `#<index>` for one without a
+  /// name, or `*` for every other. An entity's
+  /// `MaterialOverrides3DComponent` goes on top of them. Empty: the
+  /// model's own.
+  ///
+  /// Two layers of one model with different files draw it two ways: one
+  /// window frame with a lit room or a dark one.
+  Map<String, String> materials;
 
   /// The shape each piece is without a [model], of [color].
   ScatterShape shape;
@@ -101,6 +113,10 @@ final class ScatterLayer {
   Map<String, Object?> toJson() => {
     'name': name,
     if (model.isNotEmpty) 'model': model,
+    if (materials.isNotEmpty)
+      'materials': {
+        for (final key in materials.keys.toList()..sort()) key: materials[key],
+      },
     if (shape != ScatterShape.cone) 'shape': shape.name,
     'color': color.toARGB32(),
     'spacing': spacing,
@@ -143,6 +159,12 @@ final class ScatterLayer {
           ScatterCollision.none,
       colliderRadius: n(json['colliderRadius'], 0.4),
       colliderHeight: n(json['colliderHeight'], 1.2),
+      materials: {
+        if (json['materials'] case final Map m)
+          for (final MapEntry(:key, :value) in m.entries)
+            if (key is String && value is String && value.isNotEmpty)
+              key: value,
+      },
     );
   }
 

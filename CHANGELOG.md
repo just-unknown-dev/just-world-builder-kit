@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0-beta.1
+
+### Added
+
+- Scatter layers drawn with material files: `ScatterLayer.materials` names a `*.material.json` for each of its model's materials, as `ModelComponent.materials` does (by material name, `#<index>` for one without a name, `*` for every other), so two layers of one model draw it two ways (a window with a lit room or a dark one) and a kit of models can share one set of textures. The entity's `MaterialOverrides3DComponent` goes on top of them (a city's windows lit at night). A scatter is built again when one of its files arrives or changes, or its overrides do; a layer with files takes its impostor of its own.
+
 ## 0.3.0-beta.1
 
 Requires just_game_engine ^2.1.0, for its render-provider levels of detail (`ProvidedLod`, `BatchLod`, `RenderProviderContext.impostorOf`), and just_editor_core ^0.2.0; `just_store.json` asks for just_game_engine ^2.1.0 and just_game_engine_editor ^0.2.0, so it installs beside the editor 0.2.0.

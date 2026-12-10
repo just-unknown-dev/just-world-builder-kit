@@ -14,14 +14,37 @@ import 'scatter_components.dart';
 /// on screen, every part of it together, cross-fading as it changes; far
 /// enough, its model's impostor ([ScatterLayer.impostorDistance]), a card
 /// of pictures of it taken on the GPU the first time it is asked for.
+///
+/// A model layer with material files ([ScatterLayer.materials]) draws its
+/// pieces with them, its entity's `MaterialOverrides3DComponent` on top:
+/// built again when a file arrives or changes, or the overrides do.
 final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
   ScatterRenderProvider();
 
   Graphics3DModels? _models;
+  Material3DLibrary? _library;
+
+  /// The entity each scatter was last built for: where its overrides are.
+  final Expando<Entity> _entities = Expando('scatterEntity');
+
+  /// Each scatter's [placements] at the revision and squares they were
+  /// worked out for: a model or material file arriving builds the scatter
+  /// again, not its pieces' places.
+  final Expando<(int, double, Map<int, Map<(int, int), List<Matrix4>>>)>
+  _placed = Expando('scatterPlacements');
 
   @override
-  Object? revisionOf(Scatter3DComponent c) =>
-      (c.revision, c.castShadows, c.cellSize, _modelsReady(c));
+  Object? revisionOf(Scatter3DComponent c) {
+    final overrides = _entities[c]?.getComponent<MaterialOverrides3DComponent>();
+    return (
+      c.revision,
+      c.castShadows,
+      c.cellSize,
+      _modelsReady(c),
+      c.layers.any((l) => l.materials.isNotEmpty) ? _library?.revision : null,
+      overrides == null ? null : (identityHashCode(overrides), overrides.revision),
+    );
+  }
 
   /// How many of [c]'s layers' models are loaded: a count that changes as
   /// they arrive.
@@ -43,10 +66,19 @@ final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
     RenderProviderOutput out,
   ) {
     _models = ctx.models;
+    _library = ctx.shapes.library;
+    _entities[c] = entity;
     if (c.instances.isEmpty) return;
-    for (final MapEntry(key: layer, value: cells) in placements(c).entries) {
+    final overrides =
+        entity.getComponent<MaterialOverrides3DComponent>()?.values ??
+        const <String, Object>{};
+    final known = _placed[c];
+    final placed = known != null && known.$1 == c.revision && known.$2 == c.cellSize
+        ? known.$3
+        : (_placed[c] = (c.revision, c.cellSize, placements(c))).$3;
+    for (final MapEntry(key: layer, value: cells) in placed.entries) {
       final l = c.layers[layer];
-      final parts = _partsOf(ctx, l);
+      final parts = _partsOf(ctx, l, overrides);
       if (parts.isEmpty) continue;
       final reach = l.maxDistance <= 0 ? double.infinity : l.maxDistance;
       // The sphere a piece's parts share, in the piece's space: one level
@@ -65,7 +97,9 @@ final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
       ImpostorSlot? impostor;
       var impostorSize = 0.0;
       if (model != null && l.impostorDistance > 0 && impostorOf != null) {
-        impostor = impostorOf(model, [
+        // One model drawn with other files looks otherwise: its own.
+        final key = l.materials.isEmpty ? model : (model, l.key);
+        impostor = impostorOf(key, [
           for (final (primitive, material, local) in parts)
             (primitive, material, local ?? Matrix4.identity()),
         ]);
@@ -127,13 +161,28 @@ final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
   List<(GpuPrimitive, GpuMaterial, Matrix4?)> _partsOf(
     RenderProviderContext ctx,
     ScatterLayer l,
+    Map<String, Object> overrides,
   ) {
     if (l.model.isNotEmpty) {
       final model = ctx.models.get(l.model);
       if (model == null) return const [];
+      final named = model.data.materials;
+      GpuMaterial materialOf(GpuPrimitive primitive, GpuMaterial own) {
+        if (l.materials.isEmpty) return own;
+        final index = primitive.material;
+        final path = index == null
+            ? l.materials['*']
+            : l.materials[index < named.length ? named[index].name : ''] ??
+                  l.materials['#$index'] ??
+                  l.materials['*'];
+        if (path == null) return own;
+        // The model's own until the file is read.
+        return ctx.shapes.library?.gpuOf(path, overrides: overrides) ?? own;
+      }
+
       return [
         for (final part in Render3DScene().addModel(model, Matrix4.identity()))
-          (part.primitive, part.material, part.world),
+          (part.primitive, materialOf(part.primitive, part.material), part.world),
       ];
     }
     final (shape, height) = shapeOf(l);

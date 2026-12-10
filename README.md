@@ -56,7 +56,10 @@ heights are measured up, towards −Y.
   **Levels of detail**), and beyond **Impostor beyond** metres as its model's
   impostor — a card of pictures of the model taken from all round on the
   GPU when first needed, lit like the model. Every layer fades out over the
-  last tenth of its **Reach**.
+  last tenth of its **Reach**. A model layer can draw with material files
+  in place of the model's own (`ScatterLayer.materials`, by material name,
+  `#<index>` or `*`), the entity's `MaterialOverrides3DComponent` on top:
+  two layers of one model, two looks.
 
 ## Use
 

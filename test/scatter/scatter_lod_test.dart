@@ -102,6 +102,57 @@ void main() {
     expect(stats.lodBatchesSplit, greaterThan(0));
   });
 
+  test('a model layer drawn with material files, its entity\'s overrides on top', () async {
+    final model = await service.sceneRenderer.models.load(_rifle);
+    final renderer = service.sceneRenderer;
+    const red = 'test/red.material.json', blue = 'test/blue.material.json';
+    renderer.materials
+      ..preview(red, const Material3DFile(color: 0xFFFF0000, emission: 0xFFFFFFFF, emissionStrength: 0))
+      ..preview(blue, const Material3DFile(color: 0xFF0000FF));
+    final first = model.data.materials.first.name!;
+    final overrides = MaterialOverrides3DComponent();
+    final scatter = Scatter3DComponent(
+      cellSize: 1000,
+      layers: [
+        ScatterLayer(name: 'Own', model: _rifle, maxDistance: 0, lod: false),
+        ScatterLayer(name: 'Red', model: _rifle, maxDistance: 0, lod: false, materials: {'*': red}),
+        // by name before the rest
+        ScatterLayer(name: 'Blue', model: _rifle, maxDistance: 0, lod: false, materials: {first: blue, '*': red}),
+      ],
+      instances: [
+        for (var layer = 0; layer < 3; layer++) ScatterInstance(layer: layer, position: Vector3(layer * 5.0, 0, 4)),
+      ],
+    );
+    engine.world.createEntityWithComponents([TransformComponent(), overrides, scatter]);
+    final view = viewFrom(Vector3(0, -0.5, 0), Vector3(0, -0.5, 100));
+    renderer.update(view);
+    final parts = Render3DScene().addModel(model, Matrix4.identity()).toList();
+    List<GpuMaterial> drawn(int layer) => [
+      for (final b in renderer.scene.batches)
+        if (b.count == 1 && ((b.bounds.min.x + b.bounds.max.x) / 2 - layer * 5).abs() < 2) b.material,
+    ];
+    expect(drawn(0), [for (final p in parts) p.material], reason: 'the model\'s own');
+    final redGpu = renderer.materials.gpuOf(red)!, blueGpu = renderer.materials.gpuOf(blue)!;
+    expect(drawn(1), everyElement(same(redGpu)));
+    expect(drawn(2), [
+      for (final p in parts) model.data.materials[p.primitive.material!].name == first ? blueGpu : redGpu,
+    ]);
+
+    // Night: the entity's own values on top, built again.
+    overrides.set('emissionStrength', 2.0);
+    renderer.update(view);
+    final lit = drawn(1).first;
+    expect(lit, isNot(same(redGpu)));
+    expect(lit.data.emissiveStrength, 2.0);
+    expect(drawn(1), everyElement(same(lit)));
+    expect(drawn(0), [for (final p in parts) p.material], reason: 'no file: no overrides');
+
+    // Saved and read back.
+    final back = ScatterLayer.fromJson(scatter.layers[2].toJson());
+    expect(back.materials, {first: blue, '*': red});
+    expect(ScatterLayer(name: 'Plain').toJson().containsKey('materials'), isFalse);
+  });
+
   test('a shape layer fades out before its reach', () async {
     engine.world.createEntityWithComponents([
       TransformComponent(),
