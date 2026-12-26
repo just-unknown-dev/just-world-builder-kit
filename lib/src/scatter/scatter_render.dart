@@ -140,6 +140,7 @@ final class ScatterRenderProvider extends RenderProvider<Scatter3DComponent> {
             [for (final m in matrices) local == null ? m : m.multiplied(local)],
             maxDistance: reach,
             castShadows: c.castShadows,
+            sway: l.sway,
             lod: lods[k],
           );
         }

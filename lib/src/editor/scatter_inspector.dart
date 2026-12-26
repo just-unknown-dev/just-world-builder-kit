@@ -366,6 +366,17 @@ class _ScatterLayersEditorState extends State<_ScatterLayersEditor> {
                         ],
                         _row(
                           i,
+                          'sway',
+                          FieldTypes.decimal,
+                          l.sway,
+                          (x, v) => x.sway = _num(v, x.sway).clamp(0.0, 2.0),
+                          label: 'Sways',
+                          description:
+                              'How far each piece leans in the wind, metres a metre of its height in a storm: a tree about 0.05, grass 0.4. 0 stands still.',
+                          scrub: const ScrubHint(step: 0.01, fractionDigits: 2),
+                        ),
+                        _row(
+                          i,
                           'collision',
                           _collision,
                           l.collision,

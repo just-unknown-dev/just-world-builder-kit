@@ -108,6 +108,7 @@ List<ScatterLayer> starterScatterLayers() => [
     minScale: 0.4,
     maxScale: 0.8,
     maxDistance: 150,
+    sway: 0.3,
   ),
   ScatterLayer(
     name: 'Rocks',
@@ -129,6 +130,7 @@ List<ScatterLayer> starterScatterLayers() => [
     maxScale: 3.5,
     maxDistance: 0,
     impostorDistance: 120,
+    sway: 0.05,
     collision: ScatterCollision.capsule,
     colliderRadius: 0.2,
     colliderHeight: 1.2,

@@ -49,6 +49,7 @@ final class ScatterLayer {
     this.maxDistance = 80,
     this.lod = true,
     this.impostorDistance = 0,
+    this.sway = 0,
     this.collision = ScatterCollision.none,
     this.colliderRadius = 0.4,
     this.colliderHeight = 1.2,
@@ -101,6 +102,10 @@ final class ScatterLayer {
   /// from all round — instead of the model; 0 never.
   double impostorDistance;
 
+  /// How far its pieces lean in the scene's wind, metres a metre of their
+  /// height in a storm: 0.05 for a tree, 0.4 for grass; 0 for rocks.
+  double sway;
+
   ScatterCollision collision;
 
   /// The solid part of a piece, at scale 1 (metres): half as wide as it
@@ -127,6 +132,7 @@ final class ScatterLayer {
     'maxDistance': maxDistance,
     if (!lod) 'lod': false,
     if (impostorDistance > 0) 'impostorDistance': impostorDistance,
+    if (sway > 0) 'sway': sway,
     'collision': collision.name,
     'colliderRadius': colliderRadius,
     'colliderHeight': colliderHeight,
@@ -152,6 +158,7 @@ final class ScatterLayer {
       maxDistance: n(json['maxDistance'], 80),
       lod: json['lod'] as bool? ?? true,
       impostorDistance: n(json['impostorDistance'], 0),
+      sway: n(json['sway'], 0),
       collision:
           ScatterCollision.values
               .where((c) => c.name == json['collision'])

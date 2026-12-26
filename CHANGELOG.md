@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0-beta.1
+
+Requires just_game_engine ^2.3.0, for its wind and grass.
+
+### Added
+
+- `ScatterLayer.sway`: how far a layer's pieces lean in the scene's wind (`EnvironmentComponent.wind`, `WeatherComponent`), their feet still. The starter grass and trees do; a layer without it stands still and saves as before.
+- Grass on terrain: a `Grass3DComponent` on a terrain's own entity stands on its ground, but not in its holes or on slopes over 45 degrees, and is grown again once an edit is done.
+
 ## 0.4.0-beta.1
 
 ### Added

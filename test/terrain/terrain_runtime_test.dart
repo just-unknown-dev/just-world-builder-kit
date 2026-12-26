@@ -218,5 +218,44 @@ void main() {
       expect(files.knows('b.jterrain'), isTrue);
       world.dispose();
     });
+
+    test('grass on a terrain stands on it, not in a hole or on a cliff', () {
+      final world = World(
+        context: EngineContext(extensions: [WorldBuilderKit.extension]),
+      )..initialize();
+      // Rising two metres a sample from the middle on: a cliff side.
+      final data = TerrainData(9);
+      for (var j = 0; j < 9; j++) {
+        for (var i = 0; i < 9; i++) {
+          data.heights[data.index(i, j)] = i < 5 ? i * 0.25 : i * 2.0;
+        }
+      }
+      data.setHole(1, 1, true);
+      TerrainFiles.of(world.context).put('a.jterrain', data);
+      world.addSystem(Terrain3DLinkSystem());
+      final grass = Grass3DComponent();
+      world.createEntityWithComponents([
+        TransformComponent(position: Vector3(100, 10, 0)),
+        Terrain3DComponent(data: 'a.jterrain', size: 8),
+        grass,
+      ]);
+      world.update(1 / 60);
+      final ground = grass.ground!;
+      expect(ground(98, 2), closeTo(10 - 0.5, 1e-9));
+      expect(ground(97, -3), isNull, reason: 'the hole');
+      expect(ground(102.2, 0), isNull, reason: 'the cliff');
+      expect(ground(90, 0), isNull, reason: 'past its edge');
+      // Grown again once an edit is done, not before.
+      final revision = grass.revision;
+      world.update(1 / 60);
+      expect(grass.revision, revision);
+      data
+        ..heights[data.index(2, 6)] = 0.7
+        ..settle();
+      world.update(1 / 60);
+      expect(grass.revision, greaterThan(revision));
+      expect(grass.ground!(98, 2), closeTo(10 - 0.7, 1e-6));
+      world.dispose();
+    });
   });
 }
