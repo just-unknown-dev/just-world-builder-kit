@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:just_editor_core/just_editor_core.dart';
@@ -254,6 +256,10 @@ final class SplinesOverlay extends ViewportOverlay {
 
   final Expando<(Object, List<Vector3>)> _samples = Expando();
 
+  // The frame's lines, the plain and the selected, six numbers each: a
+  // city's streets are thousands of them, drawn in one call.
+  Float32List _faint = Float32List(6 * 256), _bright = Float32List(6 * 256);
+
   @override
   void paint(ViewportOverlayContext context) {
     final faint = Paint()
@@ -267,6 +273,8 @@ final class SplinesOverlay extends ViewportOverlay {
     final dot = Paint()..color = const Color(0xFF4DD0E1);
     final world = Matrix4.identity();
     final at = Vector3.zero();
+    final dots = <Offset>[];
+    var faints = 0, brights = 0;
     for (final entity in context.world.query([
       Spline3DComponent,
       TransformComponent,
@@ -283,21 +291,45 @@ final class SplinesOverlay extends ViewportOverlay {
             )).$2;
       entity.getComponent<TransformComponent>()!.localToWorldInto(world);
       final selected = context.isSelected(entity);
-      Offset? last;
-      for (final p in samples) {
-        world.transformPointInto(p, at);
-        final screen = context.project(at);
-        if (screen != null && last != null) {
-          context.canvas.drawLine(last, screen, selected ? bright : faint);
-        }
-        last = screen;
+      var count = selected ? brights : faints;
+      var to = selected ? _bright : _faint;
+      final need = (count + samples.length) * 6;
+      if (need > to.length) {
+        to = Float32List(math.max(to.length * 2, need))
+          ..setRange(0, count * 6, to);
+        selected ? _bright = to : _faint = to;
       }
+      for (var i = 0; i < samples.length; i++) {
+        world.transformPointInto(samples[i], at);
+        // The end of the line before, and the start of the next.
+        if (i > 0) {
+          final o = count++ * 6 + 3;
+          to
+            ..[o] = at.x
+            ..[o + 1] = at.y
+            ..[o + 2] = at.z;
+        }
+        if (i < samples.length - 1) {
+          final o = count * 6;
+          to
+            ..[o] = at.x
+            ..[o + 1] = at.y
+            ..[o + 2] = at.z;
+        }
+      }
+      selected ? brights = count : faints = count;
       if (!selected) continue;
       for (final p in spline.points) {
         world.transformPointInto(p.position, at);
         final screen = context.project(at);
-        if (screen != null) context.canvas.drawCircle(screen, 2.5, dot);
+        if (screen != null) dots.add(screen);
       }
+    }
+    context
+      ..drawLines(_faint, faints, faint)
+      ..drawLines(_bright, brights, bright);
+    for (final at in dots) {
+      context.canvas.drawCircle(at, 2.5, dot);
     }
   }
 }
